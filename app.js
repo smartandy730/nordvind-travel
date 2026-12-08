@@ -1,8 +1,8 @@
 /* ==========================================================================
-   Nordvind Travel Journal — Interactive Logic
+   Nordvind Travel Journal — Interactive Logic & In-Browser Photo Uploader
    ========================================================================== */
 
-const STORIES = {
+const BUILTIN_STORIES = {
   lofoten: {
     id: "lofoten",
     location: "Norway · Lofoten Islands",
@@ -62,6 +62,9 @@ const STORIES = {
   }
 };
 
+const STORAGE_KEY = "nordvind-custom-stories";
+let STORIES = { ...BUILTIN_STORIES };
+
 // Theme Toggle
 const themeToggle = document.getElementById("themeToggle");
 const sunIcon = document.getElementById("themeIconSun");
@@ -79,8 +82,7 @@ function applyTheme(theme) {
   }
 }
 
-const savedTheme = localStorage.getItem("nordvind-theme") || "light";
-applyTheme(savedTheme);
+applyTheme(localStorage.getItem("nordvind-theme") || "light");
 
 themeToggle.addEventListener("click", () => {
   const current = document.documentElement.getAttribute("data-theme");
@@ -89,25 +91,112 @@ themeToggle.addEventListener("click", () => {
 
 // Category Filtering
 const filterButtons = document.querySelectorAll(".filter-btn");
-const storyCards = document.querySelectorAll(".story-card");
+const storiesGrid = document.getElementById("storiesGrid");
+let currentFilter = "all";
+
+function applyFilter(filter) {
+  currentFilter = filter;
+  document.querySelectorAll(".story-card").forEach((card) => {
+    if (filter === "all" || card.dataset.country === filter) {
+      card.classList.remove("is-hidden");
+    } else {
+      card.classList.add("is-hidden");
+    }
+  });
+}
 
 filterButtons.forEach((btn) => {
   btn.addEventListener("click", () => {
     filterButtons.forEach((b) => b.classList.remove("is-active"));
     btn.classList.add("is-active");
-
-    const filter = btn.dataset.filter;
-    storyCards.forEach((card) => {
-      if (filter === "all" || card.dataset.country === filter) {
-        card.classList.remove("is-hidden");
-      } else {
-        card.classList.add("is-hidden");
-      }
-    });
+    applyFilter(btn.dataset.filter);
   });
 });
 
-// Story Reader Modal
+// Custom Stories Persistence
+function loadCustomStories() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveCustomStories(list) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+}
+
+function createCustomCardElement(item) {
+  const article = document.createElement("article");
+  article.className = "story-card custom-story-card";
+  article.dataset.country = item.country;
+  article.dataset.storyId = item.id;
+  article.tabIndex = 0;
+
+  const excerpt =
+    item.content.length > 68 ? item.content.slice(0, 68) + "…" : item.content;
+
+  article.innerHTML = `
+    <div class="story-media">
+      <img src="${item.image}" alt="${escapeHtml(item.title)}" loading="lazy" />
+    </div>
+    <div class="story-meta">
+      <span>${escapeHtml(item.locationLabel)}</span>
+      <span class="story-dot"></span>
+      <span>${escapeHtml(item.date)}</span>
+    </div>
+    <h3 class="story-title">${escapeHtml(item.title)}</h3>
+    <p class="story-excerpt">${escapeHtml(excerpt)}</p>
+    <div class="story-card-actions">
+      <span class="story-read-more">閱讀全文 →</span>
+      <button type="button" class="story-delete-btn" data-delete-id="${item.id}" aria-label="刪除此旅記">刪除</button>
+    </div>
+  `;
+  return article;
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function renderCustomStories() {
+  // Remove previously rendered custom cards
+  storiesGrid.querySelectorAll(".custom-story-card").forEach((el) => el.remove());
+
+  STORIES = { ...BUILTIN_STORIES };
+  const customList = loadCustomStories();
+
+  customList.forEach((item) => {
+    STORIES[item.id] = {
+      id: item.id,
+      location: item.locationLabel,
+      title: item.title,
+      subtitle: `${item.date} · 個人上傳旅記`,
+      image: item.image,
+      imageAlt: item.title,
+      paragraphs: item.content.split(/\n+/).filter(Boolean),
+      highlights: [
+        `地點：${item.locationLabel}`,
+        `紀錄日期：${item.date}`,
+        "儲存位置：目前瀏覽器 Local Storage"
+      ],
+      nextId: "lofoten"
+    };
+    const cardEl = createCustomCardElement(item);
+    storiesGrid.prepend(cardEl);
+  });
+
+  applyFilter(currentFilter);
+}
+
+renderCustomStories();
+
+// Story Reader Modal (Event Delegation)
 const modal = document.getElementById("storyModal");
 const modalLocation = document.getElementById("modalLocation");
 const modalImage = document.getElementById("modalImage");
@@ -132,8 +221,12 @@ function openStory(storyId) {
   modalTitle.textContent = story.title;
   modalSubtitle.textContent = story.subtitle;
 
-  modalProse.innerHTML = story.paragraphs.map((p) => `<p>${p}</p>`).join("");
-  modalHighlights.innerHTML = story.highlights.map((h) => `<li>${h}</li>`).join("");
+  modalProse.innerHTML = story.paragraphs
+    .map((p) => `<p>${escapeHtml(p)}</p>`)
+    .join("");
+  modalHighlights.innerHTML = story.highlights
+    .map((h) => `<li>${escapeHtml(h)}</li>`)
+    .join("");
 
   modal.classList.add("is-open");
   modal.setAttribute("aria-hidden", "false");
@@ -147,14 +240,29 @@ function closeModal() {
   document.body.style.overflow = "";
 }
 
-storyCards.forEach((card) => {
-  card.addEventListener("click", () => openStory(card.dataset.storyId));
-  card.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      openStory(card.dataset.storyId);
-    }
-  });
+storiesGrid.addEventListener("click", (e) => {
+  const deleteBtn = e.target.closest("[data-delete-id]");
+  if (deleteBtn) {
+    e.stopPropagation();
+    const deleteId = deleteBtn.dataset.deleteId;
+    const updated = loadCustomStories().filter((item) => item.id !== deleteId);
+    saveCustomStories(updated);
+    renderCustomStories();
+    return;
+  }
+
+  const card = e.target.closest(".story-card");
+  if (card) {
+    openStory(card.dataset.storyId);
+  }
+});
+
+storiesGrid.addEventListener("keydown", (e) => {
+  const card = e.target.closest(".story-card");
+  if (card && (e.key === "Enter" || e.key === " ")) {
+    e.preventDefault();
+    openStory(card.dataset.storyId);
+  }
 });
 
 modalCloseBtn.addEventListener("click", closeModal);
@@ -163,15 +271,142 @@ modal.addEventListener("click", (e) => {
   if (e.target === modal) closeModal();
 });
 
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && modal.classList.contains("is-open")) {
-    closeModal();
-  }
-});
-
 modalNextBtn.addEventListener("click", () => {
   if (activeStoryId && STORIES[activeStoryId]) {
     openStory(STORIES[activeStoryId].nextId);
+  }
+});
+
+// Add Photo / Story Modal
+const addModal = document.getElementById("addStoryModal");
+const openAddModalBtn = document.getElementById("openAddModalBtn");
+const addModalCloseBtn = document.getElementById("addModalCloseBtn");
+const addModalCancelBtn = document.getElementById("addModalCancelBtn");
+const addStoryForm = document.getElementById("addStoryForm");
+const photoDropzone = document.getElementById("photoDropzone");
+const photoInput = document.getElementById("photoInput");
+const photoPreview = document.getElementById("photoPreview");
+
+let compressedImageDataUrl = "";
+
+function openAddModal() {
+  addModal.classList.add("is-open");
+  addModal.setAttribute("aria-hidden", "false");
+  document.body.style.overflow = "hidden";
+}
+
+function closeAddModal() {
+  addModal.classList.remove("is-open");
+  addModal.setAttribute("aria-hidden", "true");
+  document.body.style.overflow = "";
+}
+
+openAddModalBtn.addEventListener("click", openAddModal);
+addModalCloseBtn.addEventListener("click", closeAddModal);
+addModalCancelBtn.addEventListener("click", closeAddModal);
+addModal.addEventListener("click", (e) => {
+  if (e.target === addModal) closeAddModal();
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    if (modal.classList.contains("is-open")) closeModal();
+    if (addModal.classList.contains("is-open")) closeAddModal();
+  }
+});
+
+function compressImageFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxWidth = 1200;
+        let width = img.width;
+        let height = img.height;
+        if (width > maxWidth) {
+          height = Math.round((height * maxWidth) / width);
+          width = maxWidth;
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL("image/jpeg", 0.82));
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleSelectedFile(file) {
+  if (!file || !file.type.startsWith("image/")) return;
+  try {
+    compressedImageDataUrl = await compressImageFile(file);
+    photoPreview.src = compressedImageDataUrl;
+    photoPreview.classList.add("is-visible");
+  } catch {
+    alert("無法讀取這張圖片，請改用 JPG 或 PNG 格式再試一次。");
+  }
+}
+
+photoInput.addEventListener("change", (e) => {
+  if (e.target.files && e.target.files[0]) {
+    handleSelectedFile(e.target.files[0]);
+  }
+});
+
+photoDropzone.addEventListener("dragover", (e) => {
+  e.preventDefault();
+  photoDropzone.classList.add("is-dragover");
+});
+
+photoDropzone.addEventListener("dragleave", () => {
+  photoDropzone.classList.remove("is-dragover");
+});
+
+photoDropzone.addEventListener("drop", (e) => {
+  e.preventDefault();
+  photoDropzone.classList.remove("is-dragover");
+  if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+    handleSelectedFile(e.dataTransfer.files[0]);
+  }
+});
+
+addStoryForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (!compressedImageDataUrl) {
+    alert("請先選擇一張照片。");
+    return;
+  }
+
+  const newEntry = {
+    id: "custom-" + Date.now(),
+    country: document.getElementById("storyCountry").value,
+    date: document.getElementById("storyDate").value.trim() || "2026.12",
+    locationLabel: document.getElementById("storyLocationLabel").value.trim(),
+    title: document.getElementById("storyTitleInput").value.trim(),
+    content: document.getElementById("storyContentInput").value.trim(),
+    image: compressedImageDataUrl
+  };
+
+  try {
+    const existing = loadCustomStories();
+    existing.push(newEntry);
+    saveCustomStories(existing);
+    renderCustomStories();
+
+    addStoryForm.reset();
+    compressedImageDataUrl = "";
+    photoPreview.src = "";
+    photoPreview.classList.remove("is-visible");
+    closeAddModal();
+  } catch {
+    alert("瀏覽器儲存空間已滿，建議刪除部分舊的自訂旅記後再新增。");
   }
 });
 

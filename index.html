@@ -72,11 +72,15 @@
             <p class="section-kicker">Field Notes</p>
             <h2 class="section-title">旅途故事</h2>
           </div>
-          <div class="filter-bar" role="tablist" aria-label="篩選地區">
-            <button class="filter-btn is-active" data-filter="all" type="button">全部</button>
-            <button class="filter-btn" data-filter="norway" type="button">挪威 Norway</button>
-            <button class="filter-btn" data-filter="denmark" type="button">丹麥 Denmark</button>
-            <button class="filter-btn" data-filter="iceland" type="button">冰島 Iceland</button>
+          <div class="section-controls">
+            <div class="filter-bar" role="tablist" aria-label="篩選地區">
+              <button class="filter-btn is-active" data-filter="all" type="button">全部</button>
+              <button class="filter-btn" data-filter="norway" type="button">挪威 Norway</button>
+              <button class="filter-btn" data-filter="denmark" type="button">丹麥 Denmark</button>
+              <button class="filter-btn" data-filter="iceland" type="button">冰島 Iceland</button>
+              <button class="filter-btn" data-filter="other" type="button">其他旅程</button>
+            </div>
+            <button id="openAddModalBtn" class="add-story-btn" type="button">＋ 新增照片 / 旅記</button>
           </div>
         </div>
 
@@ -239,6 +243,68 @@
       <div class="modal-footer">
         <button id="modalCloseTextBtn" type="button" style="font-size: 0.85rem; color: var(--text-muted);">返回列表</button>
         <button id="modalNextBtn" class="modal-next-btn" type="button">下一篇旅記 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Photo / Story Modal -->
+  <div id="addStoryModal" class="modal-backdrop" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-topbar">
+        <span class="modal-location">New Entry · 新增旅途照片與筆記</span>
+        <button id="addModalCloseBtn" class="modal-close" type="button" aria-label="關閉視窗">✕</button>
+      </div>
+      <div class="modal-body">
+        <h2 id="addModalTitle" class="modal-title" style="margin-bottom: 1.25rem;">加入新的旅途照片</h2>
+        <form id="addStoryForm" class="upload-form">
+          <div id="photoDropzone" class="dropzone">
+            <input id="photoInput" type="file" accept="image/*" required />
+            <p class="dropzone-title">點擊選擇照片，或將圖片拖曳到此處</p>
+            <p class="dropzone-hint">支援 JPG、PNG、WebP（系統會自動最佳化壓縮尺寸）</p>
+            <img id="photoPreview" class="dropzone-preview" alt="照片預覽" />
+          </div>
+
+          <div class="form-row">
+            <div class="form-field">
+              <label for="storyCountry">分類地區</label>
+              <select id="storyCountry" required>
+                <option value="norway">挪威 Norway</option>
+                <option value="denmark">丹麥 Denmark</option>
+                <option value="iceland">冰島 Iceland</option>
+                <option value="other">其他旅程 Other</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="storyDate">日期 (YYYY.MM)</label>
+              <input id="storyDate" type="text" placeholder="2026.12" value="2026.12" required />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-field">
+              <label for="storyLocationLabel">地點名稱</label>
+              <input id="storyLocationLabel" type="text" placeholder="例：挪威 · 特羅姆瑟" required />
+            </div>
+            <div class="form-field">
+              <label for="storyTitleInput">旅記標題</label>
+              <input id="storyTitleInput" type="text" placeholder="例：極夜來臨前的最後一道藍光" required />
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="storyContentInput">旅記內容</label>
+            <textarea id="storyContentInput" rows="4" placeholder="寫下當時的天氣、光線、咖啡或一段安靜的記憶..." required></textarea>
+          </div>
+
+          <p class="form-note">
+            * 照片與文字會儲存在你目前的瀏覽器中（Local Storage），重新整理網頁後仍會保留。若需要讓所有訪客在公開網路上永久看到這張照片，請將照片交給我同步更新到 GitHub。
+          </p>
+
+          <div class="form-actions">
+            <button id="addModalCancelBtn" type="button" class="btn-secondary">取消</button>
+            <button type="submit" class="contact-btn">發佈到網頁</button>
+          </div>
+        </form>
       </div>
     </div>
   </div>
