@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NORDVIND · 北歐慢旅與光影筆記</title>
+  <meta name="description" content="簡潔北歐風個人旅遊網頁：記錄挪威峽灣、哥本哈根晨光與冰島黑沙灘的慢旅文字與攝影。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500&family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#" class="brand" aria-label="NORDVIND 首頁">
+        <span class="brand-mark">Nordvind</span>
+        <span class="brand-sub">旅途筆記</span>
+      </a>
+      <nav class="nav-links" aria-label="主導覽列">
+        <a href="#stories" class="nav-link">旅記</a>
+        <a href="#footprints" class="nav-link">足跡</a>
+        <a href="#about" class="nav-link">關於</a>
+        <button id="themeToggle" class="theme-toggle" type="button" aria-label="切換深淺色模式" title="切換深淺色模式">
+          <svg id="themeIconSun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg id="themeIconMoon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-grid">
+          <div>
+            <p class="hero-eyebrow">Slow Travel Journal · 2024 – 2026</p>
+            <h1 class="hero-title">在世界的盡頭，<br />尋找光的形狀</h1>
+            <p class="hero-desc">
+              這是一份關於安靜時刻的旅行檔案。離開擁擠的觀光路線，用雙腳丈量北緯六十度以上的風、霧氣、木屋與早晨的第一杯手沖咖啡。
+            </p>
+          </div>
+          <div>
+            <div class="hero-image-wrap">
+              <img
+                src="assets/hero-fjord.jpg"
+                alt="清晨薄霧中的挪威峽灣與靜止木舟"
+                class="hero-image"
+              />
+            </div>
+            <div class="hero-caption">
+              <span>Aurlandsfjord, Norway — 05:40 AM</span>
+              <span>35mm · f/4 · 1/125s</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stories -->
+    <section id="stories" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <p class="section-kicker">Field Notes</p>
+            <h2 class="section-title">旅途故事</h2>
+          </div>
+          <div class="filter-bar" role="tablist" aria-label="篩選地區">
+            <button class="filter-btn is-active" data-filter="all" type="button">全部</button>
+            <button class="filter-btn" data-filter="norway" type="button">挪威 Norway</button>
+            <button class="filter-btn" data-filter="denmark" type="button">丹麥 Denmark</button>
+            <button class="filter-btn" data-filter="iceland" type="button">冰島 Iceland</button>
+          </div>
+        </div>
+
+        <div class="stories-grid" id="storiesGrid">
+          <!-- Story 1 -->
+          <article class="story-card" data-country="norway" data-story-id="lofoten" tabindex="0">
+            <div class="story-media">
+              <img src="assets/lofoten-cabin.jpg" alt="羅浮敦群島海邊的木屋" loading="lazy" />
+            </div>
+            <div class="story-meta">
+              <span>挪威 · 羅浮敦</span>
+              <span class="story-dot"></span>
+              <span>2026.09</span>
+            </div>
+            <h3 class="story-title">住在峽灣邊的木屋裡，聽潮汐替時間翻頁</h3>
+            <p class="story-excerpt">
+              九月的羅浮敦已經帶點冬意。沒有行程表的三天裡，唯一的工作是看雲霧如何從花崗岩山脊緩緩降落到海面。
+            </p>
+            <span class="story-read-more">閱讀全文 →</span>
+          </article>
+
+          <!-- Story 2 -->
+          <article class="story-card" data-country="denmark" data-story-id="copenhagen" tabindex="0">
+            <div class="story-media">
+              <img src="assets/copenhagen-cafe.jpg" alt="哥本哈根極簡風格咖啡館晨光" loading="lazy" />
+            </div>
+            <div class="story-meta">
+              <span>丹麥 · 哥本哈根</span>
+              <span class="story-dot"></span>
+              <span>2026.06</span>
+            </div>
+            <h3 class="story-title">哥本哈根的九點鐘：白橡木桌與手沖咖啡</h3>
+            <p class="story-excerpt">
+              在 Østerbro 的安靜街角，陽光穿過亞麻窗簾。北歐人對「留白」的執著，就藏在一隻溫潤的陶器與不急不徐的早晨裡。
+            </p>
+            <span class="story-read-more">閱讀全文 →</span>
+          </article>
+
+          <!-- Story 3 -->
+          <article class="story-card" data-country="iceland" data-story-id="iceland" tabindex="0">
+            <div class="story-media">
+              <img src="assets/iceland-coast.jpg" alt="冰島黑沙灘與霧中海崖" loading="lazy" />
+            </div>
+            <div class="story-meta">
+              <span>冰島 · 維克鎮</span>
+              <span class="story-dot"></span>
+              <span>2025.11</span>
+            </div>
+            <h3 class="story-title">黑沙灘上的白浪：在極簡地景中學會安靜</h3>
+            <p class="story-excerpt">
+              當色彩被抽離到只剩炭黑、灰白與海水的青藍，風聲成了唯一的背景音。這是地球最像草圖的地方。
+            </p>
+            <span class="story-read-more">閱讀全文 →</span>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footprints -->
+    <section id="footprints" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <p class="section-kicker">Archive</p>
+            <h2 class="section-title">足跡紀錄</h2>
+          </div>
+        </div>
+
+        <div class="log-list">
+          <div class="log-row">
+            <span class="log-date">2026.09</span>
+            <span class="log-place">Reine, Lofoten</span>
+            <span class="log-coords">67.9325° N, 13.0886° E</span>
+            <span class="log-note">清晨五點半的峽灣倒影與無人碼頭。</span>
+          </div>
+          <div class="log-row">
+            <span class="log-date">2026.06</span>
+            <span class="log-place">Østerbro, Copenhagen</span>
+            <span class="log-coords">55.7061° N, 12.5739° E</span>
+            <span class="log-note">騎單車穿過林蔭大道，買一塊肉桂捲。</span>
+          </div>
+          <div class="log-row">
+            <span class="log-date">2025.11</span>
+            <span class="log-place">Vík í Mýrdal, Iceland</span>
+            <span class="log-coords">63.4186° N, 19.0060° W</span>
+            <span class="log-note">零下二度的大西洋海風與玄武岩峭壁。</span>
+          </div>
+          <div class="log-row">
+            <span class="log-date">2025.04</span>
+            <span class="log-place">Gothenburg Archipelago</span>
+            <span class="log-coords">57.6062° N, 11.7925° E</span>
+            <span class="log-note">搭渡輪前往無車小島，沿著木棧道散步。</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- About -->
+    <section id="about" class="section">
+      <div class="container">
+        <div class="about-grid">
+          <div>
+            <p class="section-kicker">About the Traveler</p>
+            <p class="about-lead">
+              「旅行不是為了收集地標，而是替日常換上一扇安靜的窗。」
+            </p>
+            <p class="about-body">
+              你好，我是林澄（Lin）。平時從事設計與文字工作，每年會留給自己兩到三週的時間，一個人帶著一台輕便相機前往高緯度地區。這個網站使用純靜態網頁技術打造，沒有廣告、沒有追蹤器，只保留文字、照片與呼吸感。
+            </p>
+            <div>
+              <button id="copyEmailBtn" class="contact-btn" type="button">
+                複製聯絡信箱 · hello@nordvind.example
+              </button>
+              <span id="copyFeedback" class="copy-feedback" role="status">已複製到剪貼簿</span>
+            </div>
+          </div>
+
+          <aside class="about-card">
+            <h3 class="about-card-title">隨行裝備 · Travel Kit</h3>
+            <ul class="gear-list">
+              <li><span>相機</span><span>Fujifilm X100VI</span></li>
+              <li><span>筆記本</span><span>Midori MD Paper A5</span></li>
+              <li><span>防水外套</span><span>Fjällräven Keb Eco-Shell</span></li>
+              <li><span>保溫瓶</span><span>Kinto Travel Tumbler</span></li>
+            </ul>
+            <p style="font-size: 0.82rem; color: var(--text-subtle);">
+              * 本網站可免費託管於 GitHub Pages、Cloudflare Pages 或 Netlify。
+            </p>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>© 2026 Nordvind Travel Journal. All rights reserved.</span>
+      <span>Minimalist Nordic Edition · Built with pure HTML, CSS & JS</span>
+    </div>
+  </footer>
+
+  <!-- Editorial Story Reader Modal -->
+  <div id="storyModal" class="modal-backdrop" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-dialog">
+      <div class="modal-topbar">
+        <span id="modalLocation" class="modal-location"></span>
+        <button id="modalCloseBtn" class="modal-close" type="button" aria-label="關閉文章">✕</button>
+      </div>
+      <img id="modalImage" class="modal-hero-img" src="" alt="" />
+      <div class="modal-body">
+        <h2 id="modalTitle" class="modal-title"></h2>
+        <p id="modalSubtitle" class="modal-subtitle"></p>
+        <div id="modalProse" class="modal-prose"></div>
+        <div class="modal-highlights">
+          <h4>旅途備忘 · Notes</h4>
+          <ul id="modalHighlights"></ul>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="modalCloseTextBtn" type="button" style="font-size: 0.85rem; color: var(--text-muted);">返回列表</button>
+        <button id="modalNextBtn" class="modal-next-btn" type="button">下一篇旅記 →</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
