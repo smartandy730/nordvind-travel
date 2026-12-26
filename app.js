@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Nordvind Travel Journal — Clean Slate & In-Browser Photo Uploader
+   Nordvind Travel Journal — Clean Slate, Photo Uploader & EXIF Metadata Reader
    ========================================================================== */
 
 const STORAGE_KEY = "nordvind-custom-stories";
@@ -112,11 +112,14 @@ function createFootprintRow(item) {
   row.className = "log-row custom-footprint-row";
   const note =
     item.content.length > 36 ? item.content.slice(0, 36) + "…" : item.content;
+  const coordsDisplay = item.coords
+    ? item.coords
+    : item.country.toUpperCase();
 
   row.innerHTML = `
     <span class="log-date">${escapeHtml(item.date)}</span>
     <span class="log-place">${escapeHtml(item.locationLabel)}</span>
-    <span class="log-coords">${escapeHtml(item.country.toUpperCase())}</span>
+    <span class="log-coords">${escapeHtml(coordsDisplay)}</span>
     <span class="log-note">${escapeHtml(note)}</span>
   `;
   return row;
@@ -138,23 +141,28 @@ function renderCustomStories() {
   emptyStoriesState.style.display = "none";
   emptyFootprintsState.style.display = "none";
 
-  // Display newest first
   const ordered = [...customList].reverse();
   ordered.forEach((item, index) => {
     const nextItem = ordered[(index + 1) % ordered.length];
+    const highlights = [
+      `地點：${item.locationLabel}`,
+      `拍攝時間：${item.date}`
+    ];
+    if (item.coords) {
+      highlights.push(`GPS 座標：${item.coords}`);
+    }
+
     STORIES[item.id] = {
       id: item.id,
       location: item.locationLabel,
       title: item.title,
-      subtitle: `${item.date} · 個人旅途紀錄`,
+      subtitle: item.coords
+        ? `${item.date} · ${item.coords}`
+        : `${item.date} · 個人旅途紀錄`,
       image: item.image,
       imageAlt: item.title,
       paragraphs: item.content.split(/\n+/).filter(Boolean),
-      highlights: [
-        `地點：${item.locationLabel}`,
-        `紀錄日期：${item.date}`,
-        "儲存位置：目前瀏覽器 Local Storage"
-      ],
+      highlights,
       nextId: ordered.length > 1 ? nextItem.id : null
     };
 
@@ -167,7 +175,7 @@ function renderCustomStories() {
 
 renderCustomStories();
 
-// Story Reader Modal (Event Delegation)
+// Story Reader Modal
 const modal = document.getElementById("storyModal");
 const modalLocation = document.getElementById("modalLocation");
 const modalImage = document.getElementById("modalImage");
@@ -250,6 +258,128 @@ modalNextBtn.addEventListener("click", () => {
   }
 });
 
+// ==========================================================================
+// Lightweight Self-Contained JPEG EXIF Parser (DateTime & GPS)
+// ==========================================================================
+function readAscii(view, start, length) {
+  let out = "";
+  for (let i = 0; i < length; i++) {
+    const code = view.getUint8(start + i);
+    if (code === 0) break;
+    out += String.fromCharCode(code);
+  }
+  return out.trim();
+}
+
+function readRational(view, offset, littleEndian) {
+  const num = view.getUint32(offset, littleEndian);
+  const den = view.getUint32(offset + 4, littleEndian);
+  return den ? num / den : 0;
+}
+
+function parseIFD(view, tiffStart, ifdOffset, littleEndian) {
+  const result = {};
+  if (tiffStart + ifdOffset + 2 > view.byteLength) return result;
+  const entries = view.getUint16(tiffStart + ifdOffset, littleEndian);
+
+  for (let i = 0; i < entries; i++) {
+    const entryOffset = tiffStart + ifdOffset + 2 + i * 12;
+    if (entryOffset + 12 > view.byteLength) break;
+
+    const tag = view.getUint16(entryOffset, littleEndian);
+    const type = view.getUint16(entryOffset + 2, littleEndian);
+    const count = view.getUint32(entryOffset + 4, littleEndian);
+
+    const typeSizes = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 7: 1, 9: 4, 10: 8 };
+    const totalBytes = (typeSizes[type] || 1) * count;
+    const valueOffset =
+      totalBytes <= 4
+        ? entryOffset + 8
+        : tiffStart + view.getUint32(entryOffset + 8, littleEndian);
+
+    if (valueOffset + totalBytes > view.byteLength) continue;
+
+    if (type === 2) {
+      result[tag] = readAscii(view, valueOffset, count);
+    } else if (type === 3 && count === 1) {
+      result[tag] = view.getUint16(valueOffset, littleEndian);
+    } else if (type === 4 && count === 1) {
+      result[tag] = view.getUint32(valueOffset, littleEndian);
+    } else if (type === 5) {
+      const vals = [];
+      for (let j = 0; j < count; j++) {
+        vals.push(readRational(view, valueOffset + j * 8, littleEndian));
+      }
+      result[tag] = count === 1 ? vals[0] : vals;
+    }
+  }
+  return result;
+}
+
+function formatExifDate(raw) {
+  // Expected format: "YYYY:MM:DD HH:MM:SS"
+  const match = /^(\d{4}):(\d{2}):(\d{2})\s+(\d{2}):(\d{2})/.exec(raw || "");
+  if (!match) return "";
+  return `${match[1]}.${match[2]}.${match[3]} ${match[4]}:${match[5]}`;
+}
+
+function formatGpsCoord(dms, ref) {
+  if (!Array.isArray(dms) || dms.length < 3 || !ref) return "";
+  const decimal = dms[0] + dms[1] / 60 + dms[2] / 3600;
+  if (Number.isNaN(decimal)) return "";
+  return `${decimal.toFixed(4)}° ${ref.toUpperCase()}`;
+}
+
+async function extractExifData(file) {
+  const output = { dateTime: "", coords: "" };
+  try {
+    const buffer = await file.arrayBuffer();
+    const view = new DataView(buffer);
+    if (view.byteLength < 12 || view.getUint16(0, false) !== 0xffd8) {
+      return output;
+    }
+
+    let offset = 2;
+    while (offset + 4 < view.byteLength) {
+      const marker = view.getUint16(offset, false);
+      if (marker === 0xffda || marker === 0xffd9) break;
+
+      const segmentLength = view.getUint16(offset + 2, false);
+      if (marker === 0xffe1 && offset + 10 < view.byteLength) {
+        const header = readAscii(view, offset + 4, 4);
+        if (header === "Exif") {
+          const tiffStart = offset + 10;
+          const endianTag = view.getUint16(tiffStart, false);
+          const littleEndian = endianTag === 0x4949;
+          const firstIFDOffset = view.getUint32(tiffStart + 4, littleEndian);
+          const ifd0 = parseIFD(view, tiffStart, firstIFDOffset, littleEndian);
+
+          let rawDate = ifd0[0x0132] || "";
+          if (ifd0[0x8769]) {
+            const exifIfd = parseIFD(view, tiffStart, ifd0[0x8769], littleEndian);
+            rawDate = exifIfd[0x9003] || exifIfd[0x9004] || rawDate;
+          }
+          output.dateTime = formatExifDate(rawDate);
+
+          if (ifd0[0x8825]) {
+            const gpsIfd = parseIFD(view, tiffStart, ifd0[0x8825], littleEndian);
+            const lat = formatGpsCoord(gpsIfd[0x0002], gpsIfd[0x0001]);
+            const lon = formatGpsCoord(gpsIfd[0x0004], gpsIfd[0x0003]);
+            if (lat && lon) {
+              output.coords = `${lat}, ${lon}`;
+            }
+          }
+          break;
+        }
+      }
+      offset += 2 + segmentLength;
+    }
+  } catch {
+    // Ignore malformed EXIF
+  }
+  return output;
+}
+
 // Add Photo / Story Modal
 const addModal = document.getElementById("addStoryModal");
 const openAddModalBtn = document.getElementById("openAddModalBtn");
@@ -260,6 +390,9 @@ const addStoryForm = document.getElementById("addStoryForm");
 const photoDropzone = document.getElementById("photoDropzone");
 const photoInput = document.getElementById("photoInput");
 const photoPreview = document.getElementById("photoPreview");
+const exifStatus = document.getElementById("exifStatus");
+const storyDateInput = document.getElementById("storyDate");
+const storyCoordsInput = document.getElementById("storyCoords");
 
 let compressedImageDataUrl = "";
 
@@ -323,9 +456,36 @@ function compressImageFile(file) {
 async function handleSelectedFile(file) {
   if (!file || !file.type.startsWith("image/")) return;
   try {
-    compressedImageDataUrl = await compressImageFile(file);
+    const [exif, dataUrl] = await Promise.all([
+      extractExifData(file),
+      compressImageFile(file)
+    ]);
+
+    compressedImageDataUrl = dataUrl;
     photoPreview.src = compressedImageDataUrl;
     photoPreview.classList.add("is-visible");
+
+    const foundParts = [];
+    if (exif.dateTime) {
+      storyDateInput.value = exif.dateTime;
+      foundParts.push(`拍攝時間 ${exif.dateTime}`);
+    }
+    if (exif.coords) {
+      storyCoordsInput.value = exif.coords;
+      foundParts.push(`GPS ${exif.coords}`);
+    } else {
+      storyCoordsInput.value = "";
+    }
+
+    exifStatus.classList.add("is-visible");
+    if (foundParts.length > 0) {
+      exifStatus.classList.remove("is-muted");
+      exifStatus.textContent = `✓ 已自動讀取並填入：${foundParts.join(" · ")}`;
+    } else {
+      exifStatus.classList.add("is-muted");
+      exifStatus.textContent =
+        "未在相片中偵測到 EXIF 時間或 GPS 資料（可能已被系統壓縮移除），可手動填寫。";
+    }
   } catch {
     alert("無法讀取這張圖片，請改用 JPG 或 PNG 格式再試一次。");
   }
@@ -364,8 +524,9 @@ addStoryForm.addEventListener("submit", (e) => {
   const newEntry = {
     id: "custom-" + Date.now(),
     country: document.getElementById("storyCountry").value,
-    date: document.getElementById("storyDate").value.trim() || "2026.12",
+    date: storyDateInput.value.trim() || "2026.12",
     locationLabel: document.getElementById("storyLocationLabel").value.trim(),
+    coords: storyCoordsInput.value.trim(),
     title: document.getElementById("storyTitleInput").value.trim(),
     content: document.getElementById("storyContentInput").value.trim(),
     image: compressedImageDataUrl
@@ -381,6 +542,8 @@ addStoryForm.addEventListener("submit", (e) => {
     compressedImageDataUrl = "";
     photoPreview.src = "";
     photoPreview.classList.remove("is-visible");
+    exifStatus.classList.remove("is-visible", "is-muted");
+    exifStatus.textContent = "";
     closeAddModal();
   } catch {
     alert("瀏覽器儲存空間已滿，建議刪除部分舊的旅記後再新增。");

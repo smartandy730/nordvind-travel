@@ -194,9 +194,11 @@
           <div id="photoDropzone" class="dropzone">
             <input id="photoInput" type="file" accept="image/*" required />
             <p class="dropzone-title">點擊選擇照片，或將圖片拖曳到此處</p>
-            <p class="dropzone-hint">支援 JPG、PNG、WebP（系統會自動最佳化壓縮尺寸）</p>
+            <p class="dropzone-hint">支援 JPG、PNG、WebP（會自動讀取照片拍攝時間與 GPS 並最佳化尺寸）</p>
             <img id="photoPreview" class="dropzone-preview" alt="照片預覽" />
           </div>
+
+          <div id="exifStatus" class="exif-status" role="status"></div>
 
           <div class="form-row">
             <div class="form-field">
@@ -209,8 +211,8 @@
               </select>
             </div>
             <div class="form-field">
-              <label for="storyDate">日期 (YYYY.MM)</label>
-              <input id="storyDate" type="text" placeholder="2026.12" value="2026.12" required />
+              <label for="storyDate">拍攝日期與時間</label>
+              <input id="storyDate" type="text" placeholder="2026.12.26 14:30" value="2026.12" required />
             </div>
           </div>
 
@@ -220,9 +222,14 @@
               <input id="storyLocationLabel" type="text" placeholder="例：挪威 · 特羅姆瑟" required />
             </div>
             <div class="form-field">
-              <label for="storyTitleInput">旅記標題</label>
-              <input id="storyTitleInput" type="text" placeholder="例：極夜來臨前的最後一道藍光" required />
+              <label for="storyCoords">GPS 座標（選填 / 自動讀取）</label>
+              <input id="storyCoords" type="text" placeholder="例：69.6492° N, 18.9553° E" />
             </div>
+          </div>
+
+          <div class="form-field">
+            <label for="storyTitleInput">旅記標題</label>
+            <input id="storyTitleInput" type="text" placeholder="例：極夜來臨前的最後一道藍光" required />
           </div>
 
           <div class="form-field">

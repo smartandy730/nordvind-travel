@@ -795,6 +795,26 @@ button {
   display: block;
 }
 
+.exif-status {
+  display: none;
+  font-size: 0.8rem;
+  padding: 0.55rem 0.85rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+.exif-status.is-visible {
+  display: block;
+}
+
+.exif-status.is-muted {
+  background-color: var(--surface);
+  color: var(--text-subtle);
+  border-color: var(--border);
+}
+
 .form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
