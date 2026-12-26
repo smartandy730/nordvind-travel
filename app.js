@@ -330,53 +330,131 @@ function formatGpsCoord(dms, ref) {
   return `${decimal.toFixed(4)}° ${ref.toUpperCase()}`;
 }
 
+function formatDateObj(d) {
+  if (!(d instanceof Date) || Number.isNaN(d.getTime())) return "";
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function formatDecimalCoords(lat, lon) {
+  if (
+    typeof lat !== "number" ||
+    typeof lon !== "number" ||
+    Number.isNaN(lat) ||
+    Number.isNaN(lon)
+  ) {
+    return "";
+  }
+  const latRef = lat >= 0 ? "N" : "S";
+  const lonRef = lon >= 0 ? "E" : "W";
+  return `${Math.abs(lat).toFixed(4)}° ${latRef}, ${Math.abs(lon).toFixed(4)}° ${lonRef}`;
+}
+
 async function extractExifData(file) {
-  const output = { dateTime: "", coords: "" };
-  try {
-    const buffer = await file.arrayBuffer();
-    const view = new DataView(buffer);
-    if (view.byteLength < 12 || view.getUint16(0, false) !== 0xffd8) {
-      return output;
-    }
+  const output = { dateTime: "", coords: "", dateSource: "" };
 
-    let offset = 2;
-    while (offset + 4 < view.byteLength) {
-      const marker = view.getUint16(offset, false);
-      if (marker === 0xffda || marker === 0xffd9) break;
+  // 1. Primary: exifr (supports JPEG, HEIC, PNG, WebP, TIFF, XMP)
+  if (window.exifr) {
+    try {
+      const tags = await window.exifr.parse(file, {
+        tiff: true,
+        exif: true,
+        gps: true,
+        xmp: true
+      });
 
-      const segmentLength = view.getUint16(offset + 2, false);
-      if (marker === 0xffe1 && offset + 10 < view.byteLength) {
-        const header = readAscii(view, offset + 4, 4);
-        if (header === "Exif") {
-          const tiffStart = offset + 10;
-          const endianTag = view.getUint16(tiffStart, false);
-          const littleEndian = endianTag === 0x4949;
-          const firstIFDOffset = view.getUint32(tiffStart + 4, littleEndian);
-          const ifd0 = parseIFD(view, tiffStart, firstIFDOffset, littleEndian);
+      if (tags) {
+        const rawDate =
+          tags.DateTimeOriginal ||
+          tags.CreateDate ||
+          tags.DateTimeDigitized ||
+          tags.ModifyDate ||
+          tags.DateTime;
 
-          let rawDate = ifd0[0x0132] || "";
-          if (ifd0[0x8769]) {
-            const exifIfd = parseIFD(view, tiffStart, ifd0[0x8769], littleEndian);
-            rawDate = exifIfd[0x9003] || exifIfd[0x9004] || rawDate;
-          }
-          output.dateTime = formatExifDate(rawDate);
+        if (rawDate instanceof Date) {
+          output.dateTime = formatDateObj(rawDate);
+          output.dateSource = "exif";
+        } else if (typeof rawDate === "string") {
+          output.dateTime =
+            formatExifDate(rawDate) || formatDateObj(new Date(rawDate));
+          if (output.dateTime) output.dateSource = "exif";
+        }
 
-          if (ifd0[0x8825]) {
-            const gpsIfd = parseIFD(view, tiffStart, ifd0[0x8825], littleEndian);
-            const lat = formatGpsCoord(gpsIfd[0x0002], gpsIfd[0x0001]);
-            const lon = formatGpsCoord(gpsIfd[0x0004], gpsIfd[0x0003]);
-            if (lat && lon) {
-              output.coords = `${lat}, ${lon}`;
-            }
-          }
-          break;
+        if (typeof tags.latitude === "number" && typeof tags.longitude === "number") {
+          output.coords = formatDecimalCoords(tags.latitude, tags.longitude);
         }
       }
-      offset += 2 + segmentLength;
+
+      if (!output.coords && typeof window.exifr.gps === "function") {
+        const gps = await window.exifr.gps(file);
+        if (gps && typeof gps.latitude === "number" && typeof gps.longitude === "number") {
+          output.coords = formatDecimalCoords(gps.latitude, gps.longitude);
+        }
+      }
+    } catch {
+      // Fall through to binary JPEG fallback
     }
-  } catch {
-    // Ignore malformed EXIF
   }
+
+  // 2. Fallback: Built-in binary JPEG EXIF parser
+  if (!output.dateTime || !output.coords) {
+    try {
+      const buffer = await file.arrayBuffer();
+      const view = new DataView(buffer);
+      if (view.byteLength >= 12 && view.getUint16(0, false) === 0xffd8) {
+        let offset = 2;
+        while (offset + 4 < view.byteLength) {
+          const marker = view.getUint16(offset, false);
+          if (marker === 0xffda || marker === 0xffd9) break;
+
+          const segmentLength = view.getUint16(offset + 2, false);
+          if (marker === 0xffe1 && offset + 10 < view.byteLength) {
+            const header = readAscii(view, offset + 4, 4);
+            if (header === "Exif") {
+              const tiffStart = offset + 10;
+              const endianTag = view.getUint16(tiffStart, false);
+              const littleEndian = endianTag === 0x4949;
+              const firstIFDOffset = view.getUint32(tiffStart + 4, littleEndian);
+              const ifd0 = parseIFD(view, tiffStart, firstIFDOffset, littleEndian);
+
+              if (!output.dateTime) {
+                let rawDate = ifd0[0x0132] || "";
+                if (ifd0[0x8769]) {
+                  const exifIfd = parseIFD(view, tiffStart, ifd0[0x8769], littleEndian);
+                  rawDate = exifIfd[0x9003] || exifIfd[0x9004] || rawDate;
+                }
+                const formatted = formatExifDate(rawDate);
+                if (formatted) {
+                  output.dateTime = formatted;
+                  output.dateSource = "exif";
+                }
+              }
+
+              if (!output.coords && ifd0[0x8825]) {
+                const gpsIfd = parseIFD(view, tiffStart, ifd0[0x8825], littleEndian);
+                const lat = formatGpsCoord(gpsIfd[0x0002], gpsIfd[0x0001]);
+                const lon = formatGpsCoord(gpsIfd[0x0004], gpsIfd[0x0003]);
+                if (lat && lon) {
+                  output.coords = `${lat}, ${lon}`;
+                }
+              }
+              break;
+            }
+          }
+          offset += 2 + segmentLength;
+        }
+      }
+    } catch {
+      // Ignore malformed EXIF
+    }
+  }
+
+  // 3. Fallback for date: file.lastModified
+  if (!output.dateTime && file.lastModified) {
+    output.dateTime = formatDateObj(new Date(file.lastModified));
+    if (output.dateTime) output.dateSource = "file";
+  }
+
   return output;
 }
 
@@ -454,21 +532,23 @@ function compressImageFile(file) {
 }
 
 async function handleSelectedFile(file) {
-  if (!file || !file.type.startsWith("image/")) return;
-  try {
-    const [exif, dataUrl] = await Promise.all([
-      extractExifData(file),
-      compressImageFile(file)
-    ]);
+  if (!file) return;
+  const isImage =
+    (file.type && file.type.startsWith("image/")) ||
+    /\.(jpe?g|png|webp|heic|heif|avif)$/i.test(file.name || "");
+  if (!isImage) return;
 
-    compressedImageDataUrl = dataUrl;
-    photoPreview.src = compressedImageDataUrl;
-    photoPreview.classList.add("is-visible");
+  try {
+    const exif = await extractExifData(file);
 
     const foundParts = [];
     if (exif.dateTime) {
       storyDateInput.value = exif.dateTime;
-      foundParts.push(`拍攝時間 ${exif.dateTime}`);
+      if (exif.dateSource === "exif") {
+        foundParts.push(`拍攝時間 ${exif.dateTime}`);
+      } else {
+        foundParts.push(`檔案日期 ${exif.dateTime}`);
+      }
     }
     if (exif.coords) {
       storyCoordsInput.value = exif.coords;
@@ -478,16 +558,23 @@ async function handleSelectedFile(file) {
     }
 
     exifStatus.classList.add("is-visible");
-    if (foundParts.length > 0) {
+    if (exif.dateSource === "exif" || exif.coords) {
       exifStatus.classList.remove("is-muted");
       exifStatus.textContent = `✓ 已自動讀取並填入：${foundParts.join(" · ")}`;
+    } else if (exif.dateSource === "file") {
+      exifStatus.classList.add("is-muted");
+      exifStatus.textContent = `未偵測到 EXIF 拍攝資訊（或瀏覽器已移除隱私定位），已改用檔案日期 ${exif.dateTime}。`;
     } else {
       exifStatus.classList.add("is-muted");
       exifStatus.textContent =
-        "未在相片中偵測到 EXIF 時間或 GPS 資料（可能已被系統壓縮移除），可手動填寫。";
+        "未在相片中偵測到 EXIF 時間或 GPS 資料，可手動填寫。";
     }
+
+    compressedImageDataUrl = await compressImageFile(file);
+    photoPreview.src = compressedImageDataUrl;
+    photoPreview.classList.add("is-visible");
   } catch {
-    alert("無法讀取這張圖片，請改用 JPG 或 PNG 格式再試一次。");
+    alert("無法預覽這張圖片（若為 iPhone HEIC 格式，請先轉為 JPG 或在手機相簿選擇「最相容格式」）。");
   }
 }
 
