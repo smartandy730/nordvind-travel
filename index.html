@@ -85,56 +85,11 @@
         </div>
 
         <div class="stories-grid" id="storiesGrid">
-          <!-- Story 1 -->
-          <article class="story-card" data-country="norway" data-story-id="lofoten" tabindex="0">
-            <div class="story-media">
-              <img src="assets/lofoten-cabin.jpg" alt="羅浮敦群島海邊的木屋" loading="lazy" />
-            </div>
-            <div class="story-meta">
-              <span>挪威 · 羅浮敦</span>
-              <span class="story-dot"></span>
-              <span>2026.09</span>
-            </div>
-            <h3 class="story-title">住在峽灣邊的木屋裡，聽潮汐替時間翻頁</h3>
-            <p class="story-excerpt">
-              九月的羅浮敦已經帶點冬意。沒有行程表的三天裡，唯一的工作是看雲霧如何從花崗岩山脊緩緩降落到海面。
-            </p>
-            <span class="story-read-more">閱讀全文 →</span>
-          </article>
-
-          <!-- Story 2 -->
-          <article class="story-card" data-country="denmark" data-story-id="copenhagen" tabindex="0">
-            <div class="story-media">
-              <img src="assets/copenhagen-cafe.jpg" alt="哥本哈根極簡風格咖啡館晨光" loading="lazy" />
-            </div>
-            <div class="story-meta">
-              <span>丹麥 · 哥本哈根</span>
-              <span class="story-dot"></span>
-              <span>2026.06</span>
-            </div>
-            <h3 class="story-title">哥本哈根的九點鐘：白橡木桌與手沖咖啡</h3>
-            <p class="story-excerpt">
-              在 Østerbro 的安靜街角，陽光穿過亞麻窗簾。北歐人對「留白」的執著，就藏在一隻溫潤的陶器與不急不徐的早晨裡。
-            </p>
-            <span class="story-read-more">閱讀全文 →</span>
-          </article>
-
-          <!-- Story 3 -->
-          <article class="story-card" data-country="iceland" data-story-id="iceland" tabindex="0">
-            <div class="story-media">
-              <img src="assets/iceland-coast.jpg" alt="冰島黑沙灘與霧中海崖" loading="lazy" />
-            </div>
-            <div class="story-meta">
-              <span>冰島 · 維克鎮</span>
-              <span class="story-dot"></span>
-              <span>2025.11</span>
-            </div>
-            <h3 class="story-title">黑沙灘上的白浪：在極簡地景中學會安靜</h3>
-            <p class="story-excerpt">
-              當色彩被抽離到只剩炭黑、灰白與海水的青藍，風聲成了唯一的背景音。這是地球最像草圖的地方。
-            </p>
-            <span class="story-read-more">閱讀全文 →</span>
-          </article>
+          <div id="emptyStoriesState" class="empty-state">
+            <h3 class="empty-state-title">開始記錄今次旅程</h3>
+            <p class="empty-state-desc">目前尚未有旅記。上載你今次旅程的第一張照片，寫下當時的風景與心情。</p>
+            <button id="emptyUploadBtn" class="add-story-btn" type="button">＋ 上載第一張照片</button>
+          </div>
         </div>
       </div>
     </section>
@@ -149,30 +104,9 @@
           </div>
         </div>
 
-        <div class="log-list">
-          <div class="log-row">
-            <span class="log-date">2026.09</span>
-            <span class="log-place">Reine, Lofoten</span>
-            <span class="log-coords">67.9325° N, 13.0886° E</span>
-            <span class="log-note">清晨五點半的峽灣倒影與無人碼頭。</span>
-          </div>
-          <div class="log-row">
-            <span class="log-date">2026.06</span>
-            <span class="log-place">Østerbro, Copenhagen</span>
-            <span class="log-coords">55.7061° N, 12.5739° E</span>
-            <span class="log-note">騎單車穿過林蔭大道，買一塊肉桂捲。</span>
-          </div>
-          <div class="log-row">
-            <span class="log-date">2025.11</span>
-            <span class="log-place">Vík í Mýrdal, Iceland</span>
-            <span class="log-coords">63.4186° N, 19.0060° W</span>
-            <span class="log-note">零下二度的大西洋海風與玄武岩峭壁。</span>
-          </div>
-          <div class="log-row">
-            <span class="log-date">2025.04</span>
-            <span class="log-place">Gothenburg Archipelago</span>
-            <span class="log-coords">57.6062° N, 11.7925° E</span>
-            <span class="log-note">搭渡輪前往無車小島，沿著木棧道散步。</span>
+        <div class="log-list" id="footprintsList">
+          <div id="emptyFootprintsState" class="empty-footprints">
+            尚未有足跡紀錄。上載旅記照片後，地點與日期會自動整理在這裡。
           </div>
         </div>
       </div>
